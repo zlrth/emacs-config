@@ -31,9 +31,7 @@ values."
      yaml
      latex
      node
-     markdown
      html
-     terraform
      clojure
 
      spacemacs-editing ;; needed for undo-tree
@@ -153,6 +151,7 @@ values."
    dotspacemacs-persistent-server nil
    dotspacemacs-search-tools '("ag" "ack" "grep")
    ;; global-visual-line-mode t ;; disabling? not sure if i want this. i get line-escapes at the edge of a window.
+   dotspacemacs-install-packages 'used-only
    evil-escape-key-sequence "kj"))
 
 (defun dotspacemacs/user-init ()
@@ -167,6 +166,11 @@ user code."
  This function is called at the very end of Spacemacs initialization after
 layers configuration. You are free to put any user code."
 
+
+  ;; Keep Page Down and Page Up on Vertico results, including Consult searches.
+  (with-eval-after-load 'vertico
+    (keymap-set vertico-map "<next>" #'vertico-scroll-up)
+    (keymap-set vertico-map "<prior>" #'vertico-scroll-down))
 
   (let ((gls (executable-find "gls")))
     (when gls
@@ -183,6 +187,17 @@ layers configuration. You are free to put any user code."
   (add-hook 'cider-repl-mode-hook (lambda () (paredit-mode t)
                                     (define-key cider-repl-mode-map (kbd "C-j") 'newline-and-indent)))
   (setq-default word-wrap t)
+  ;; Org inherits the text-mode hook that enables Company.
+  (defun m/disable-company-in-org ()
+    (when (bound-and-true-p company-mode)
+      (company-mode -1)))
+  (add-hook 'org-mode-hook #'m/disable-company-in-org)
+  ;; Apply the setting to Org buffers already open when reloading the config.
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (derived-mode-p 'org-mode)
+        (m/disable-company-in-org))))
+
   (add-hook 'org-mode-hook (lambda () (setq truncate-lines nil)))
   (add-hook 'org-capture-mode-hook (lambda () (setq truncate-lines nil)))
 
